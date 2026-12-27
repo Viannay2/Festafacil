@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu painel | FestaFácil</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="topo-simples">
+    <div class="cabecalho-painel">
+      <h1>Festa<span class="destaque">Fácil</span></h1>
+      <a href="#" class="sair" id="botao-sair">Sair</a>
+    </div>
+    <p>Meu painel</p>
+    <span class="badge-status" id="badge-status">...</span>
+  </div>
+
+  <div class="container">
+
+    <!-- Perfil -->
+    <h2 class="titulo-secao">Meus dados</h2>
+    <form class="cartao-formulario" id="formulario-perfil">
+      <div class="mensagem-erro" id="erro-perfil"></div>
+      <div class="mensagem-sucesso" id="sucesso-perfil"></div>
+
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input type="text" id="nome" required>
+      </div>
+      <div class="campo">
+        <label for="telefone">WhatsApp (com DDD)</label>
+        <input type="tel" id="telefone" required>
+      </div>
+      <div class="campo">
+        <label for="cidade">Cidade</label>
+        <input type="text" id="cidade">
+      </div>
+      <div class="campo">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao"></textarea>
+      </div>
+      <button type="submit" class="botao-principal" id="botao-salvar-perfil">Salvar dados</button>
+    </form>
+
+    <!-- Serviços -->
+    <h2 class="titulo-secao">Meus serviços</h2>
+    <div id="lista-servicos"></div>
+
+    <form class="cartao-formulario secundario" id="formulario-servico">
+      <div class="mensagem-erro" id="erro-servico"></div>
+      <div class="campo">
+        <label for="titulo-servico">Nome do serviço</label>
+        <input type="text" id="titulo-servico" required placeholder="Ex: Bolo de 2kg">
+      </div>
+      <div class="grade-duas-colunas">
+        <div class="campo">
+          <label for="preco-servico">Preço (R$)</label>
+          <input type="number" id="preco-servico" step="0.01" min="0" placeholder="opcional">
+        </div>
+        <div class="campo">
+          <label for="descricao-servico">Detalhe</label>
+          <input type="text" id="descricao-servico" placeholder="opcional">
+        </div>
+      </div>
+      <button type="submit" class="botao-secundario">+ Adicionar serviço</button>
+    </form>
+
+    <!-- Agenda -->
+    <h2 class="titulo-secao">Períodos ocupados</h2>
+    <div id="lista-agenda"></div>
+
+    <form class="cartao-formulario secundario" id="formulario-agenda">
+      <div class="mensagem-erro" id="erro-agenda"></div>
+      <div class="grade-duas-colunas">
+        <div class="campo">
+          <label for="data-inicio">De</label>
+          <input type="date" id="data-inicio" required>
+        </div>
+        <div class="campo">
+          <label for="data-fim">Até</label>
+          <input type="date" id="data-fim" required>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="motivo-agenda">Motivo (opcional)</label>
+        <input type="text" id="motivo-agenda" placeholder="Ex: Festa já fechada">
+      </div>
+      <button type="submit" class="botao-secundario">+ Marcar período ocupado</button>
+    </form>
+
+    <div style="height: 24px"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Sem token, nem adianta tentar carregar o painel.
+    if (!obterToken()) {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("botao-sair").addEventListener("click", (evento) => {
+      evento.preventDefault();
+      sairDoPainel();
+    });
+
+    function formatarDataExibicao(dataISO) {
+      const [ano, mes, dia] = dataISO.split("-");
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function mostrarErro(elementoId, mensagem) {
+      const el = document.getElementById(elementoId);
+      el.textContent = mensagem;
+      el.style.display = "block";
+    }
+
+    function esconderErro(elementoId) {
+      document.getElementById(elementoId).style.display = "none";
+    }
+
+    /* ---------- Perfil ---------- */
+
+    async function carregarPerfil() {
+      try {
+        const perfil = await meuPerfil();
+
+        document.getElementById("nome").value = perfil.nome;
+        document.getElementById("telefone").value = perfil.telefone;
+        document.getElementById("cidade").value = perfil.cidade || "";
+        document.getElementById("descricao").value = perfil.descricao || "";
+
+        const badge = document.getElementById("badge-status");
+        if (perfil.aprovado) {
+          badge.textContent = "✓ Perfil aprovado e visível ao público";
+          badge.className = "badge-status aprovado";
+        } else {
+          badge.textContent = "⏳ Aguardando aprovação de um administrador";
+          badge.className = "badge-status pendente";
+        }
+      } catch (erro) {
+        mostrarErro("erro-perfil", erro.message);
+      }
+    }
+
+    document.getElementById("formulario-perfil").addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      esconderErro("erro-perfil");
+      document.getElementById("sucesso-perfil").style.display = "none";
+
+      try {
+        await atualizarPerfil({
+          nome: document.getElementById("nome").value,
+          telefone: document.getElementById("telefone").value,
+          cidade: document.getElementById("cidade").value || null,
+          descricao: document.getElementById("descricao").value || null,
+        });
+        const sucesso = document.getElementById("sucesso-perfil");
+        sucesso.textContent = "Dados salvos!";
+        sucesso.style.display = "block";
+      } catch (erro) {
+        mostrarErro("erro-perfil", erro.message);
+      }
+    });
+
+    /* ---------- Serviços ---------- */
+
+    async function carregarServicos() {
+      const lista = document.getElementById("lista-servicos");
+      try {
+        const servicos = await listarMeusServicos();
+
+        if (servicos.length === 0) {
+          lista.innerHTML = '<p class="sem-itens">Você ainda não cadastrou nenhum serviço.</p>';
+          return;
+        }
+
+        lista.innerHTML = servicos
+          .map((s) => {
+            const preco = s.preco != null ? `R$ ${s.preco.toFixed(2).replace(".", ",")}` : "Sob consulta";
+            return `
+              <div class="linha-editavel">
+                <div class="info">
+                  <strong>${s.titulo}</strong>
+                  <span>${preco}${s.descricao ? " · " + s.descricao : ""}</span>
+                </div>
+                <button class="botao-remover" data-remover-servico="${s.id}">Remover</button>
+              </div>`;
+          })
+          .join("");
+      } catch (erro) {
+        mostrarErro("erro-servico", erro.message);
+      }
+    }
+
+    document.getElementById("formulario-servico").addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      esconderErro("erro-servico");
+
+      const precoTexto = document.getElementById("preco-servico").value;
+      try {
+        await criarServico({
+          titulo: document.getElementById("titulo-servico").value,
+          preco: precoTexto ? parseFloat(precoTexto) : null,
+          descricao: document.getElementById("descricao-servico").value || null,
+        });
+        evento.target.reset();
+        await carregarServicos();
+      } catch (erro) {
+        mostrarErro("erro-servico", erro.message);
+      }
+    });
+
+    document.getElementById("lista-servicos").addEventListener("click", async (evento) => {
+      const id = evento.target.getAttribute("data-remover-servico");
+      if (!id) return;
+      try {
+        await removerServico(id);
+        await carregarServicos();
+      } catch (erro) {
+        mostrarErro("erro-servico", erro.message);
+      }
+    });
+
+    /* ---------- Agenda ---------- */
+
+    async function carregarAgenda() {
+      const lista = document.getElementById("lista-agenda");
+      try {
+        const periodos = await listarMinhaAgenda();
+
+        if (periodos.length === 0) {
+          lista.innerHTML = '<p class="sem-itens">Nenhum período marcado como ocupado.</p>';
+          return;
+        }
+
+        lista.innerHTML = periodos
+          .map(
+            (p) => `
+              <div class="linha-editavel">
+                <div class="info">
+                  <strong>${formatarDataExibicao(p.data_inicio)} até ${formatarDataExibicao(p.data_fim)}</strong>
+                  <span>${p.motivo || ""}</span>
+                </div>
+                <button class="botao-remover" data-remover-periodo="${p.id}">Remover</button>
+              </div>`
+          )
+          .join("");
+      } catch (erro) {
+        mostrarErro("erro-agenda", erro.message);
+      }
+    }
+
+    document.getElementById("formulario-agenda").addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      esconderErro("erro-agenda");
+
+      try {
+        await marcarPeriodoOcupado({
+          data_inicio: document.getElementById("data-inicio").value,
+          data_fim: document.getElementById("data-fim").value,
+          motivo: document.getElementById("motivo-agenda").value || null,
+        });
+        evento.target.reset();
+        await carregarAgenda();
+      } catch (erro) {
+        mostrarErro("erro-agenda", erro.message);
+      }
+    });
+
+    document.getElementById("lista-agenda").addEventListener("click", async (evento) => {
+      const id = evento.target.getAttribute("data-remover-periodo");
+      if (!id) return;
+      try {
+        await removerPeriodoOcupado(id);
+        await carregarAgenda();
+      } catch (erro) {
+        mostrarErro("erro-agenda", erro.message);
+      }
+    });
+
+    carregarPerfil();
+    carregarServicos();
+    carregarAgenda();
+  </script>
+
+</body>
+</html>

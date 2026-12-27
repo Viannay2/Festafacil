@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fornecedor | FestaFácil</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="capa-perfil">
+    <a href="index.html" class="voltar">&larr; Voltar</a>
+    <h1 id="nome-fornecedor">Carregando...</h1>
+    <p class="cidade" id="cidade-fornecedor"></p>
+    <div class="badges-categoria" id="badges-categoria"></div>
+  </div>
+
+  <div class="container">
+
+    <section class="secao-perfil" id="secao-descricao" style="display:none">
+      <h2>Sobre</h2>
+      <p id="descricao-fornecedor"></p>
+    </section>
+
+    <section class="secao-perfil" id="secao-servicos" style="display:none">
+      <h2>Serviços</h2>
+      <div id="lista-servicos"></div>
+    </section>
+
+    <section class="secao-perfil" id="secao-agenda" style="display:none">
+      <h2>Agenda</h2>
+      <ul class="agenda-ocupada" id="lista-agenda"></ul>
+    </section>
+
+    <div class="espaco-botao-fixo"></div>
+  </div>
+
+  <a href="#" class="botao-whatsapp-fixo" id="botao-whatsapp" style="display:none">
+    Conversar pelo WhatsApp
+  </a>
+
+  <script src="js/api.js"></script>
+  <script>
+    function formatarData(dataISO) {
+      const [ano, mes, dia] = dataISO.split("-");
+      return `${dia}/${mes}`;
+    }
+
+    async function carregarPerfil() {
+      const parametros = new URLSearchParams(window.location.search);
+      const id = parametros.get("id");
+
+      if (!id) {
+        document.getElementById("nome-fornecedor").textContent = "Fornecedor não informado";
+        return;
+      }
+
+      try {
+        const f = await buscarFornecedor(id);
+
+        document.title = `${f.nome} | FestaFácil`;
+        document.getElementById("nome-fornecedor").textContent = f.nome;
+        document.getElementById("cidade-fornecedor").textContent = f.cidade || "";
+
+        document.getElementById("badges-categoria").innerHTML = f.categorias
+          .map((c) => `<span class="badge">${c.nome}</span>`)
+          .join("");
+
+        if (f.descricao) {
+          document.getElementById("descricao-fornecedor").textContent = f.descricao;
+          document.getElementById("secao-descricao").style.display = "block";
+        }
+
+        if (f.servicos.length > 0) {
+          document.getElementById("lista-servicos").innerHTML = f.servicos
+            .map((s) => {
+              const preco = s.preco != null ? `R$ ${s.preco.toFixed(2).replace(".", ",")}` : "Sob consulta";
+              return `
+                <div class="item-servico">
+                  <span>${s.titulo}</span>
+                  <span class="preco">${preco}</span>
+                </div>`;
+            })
+            .join("");
+          document.getElementById("secao-servicos").style.display = "block";
+        }
+
+        if (f.periodos_ocupados.length > 0) {
+          document.getElementById("lista-agenda").innerHTML = f.periodos_ocupados
+            .map((p) => {
+              const motivo = p.motivo ? ` — ${p.motivo}` : "";
+              return `<li>🔒 Ocupada de ${formatarData(p.data_inicio)} até ${formatarData(p.data_fim)}${motivo}</li>`;
+            })
+            .join("");
+          document.getElementById("secao-agenda").style.display = "block";
+        }
+
+        const mensagem = encodeURIComponent(`Olá, ${f.nome}! Vi seu perfil no FestaFácil e gostaria de saber mais.`);
+        const telefone = f.telefone.replace(/\D/g, "");
+        const botao = document.getElementById("botao-whatsapp");
+        botao.href = `https://wa.me/55${telefone}?text=${mensagem}`;
+        botao.style.display = "block";
+      } catch (erro) {
+        document.getElementById("nome-fornecedor").textContent = "Fornecedor não encontrado";
+      }
+    }
+
+    carregarPerfil();
+  </script>
+
+</body>
+</html>

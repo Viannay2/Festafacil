@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | FestaFácil</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="topo-simples">
+    <div class="cabecalho-painel">
+      <h1>Festa<span class="destaque">Fácil</span></h1>
+      <a href="#" class="sair" id="botao-sair" style="display:none">Sair</a>
+    </div>
+    <p>Aprovação de fornecedores</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Tela de entrada com a chave, só aparece se ainda não tiver chave salva -->
+    <form class="cartao-formulario" id="formulario-chave">
+      <div class="mensagem-erro" id="erro-chave"></div>
+      <div class="campo">
+        <label for="chave">Chave de administrador</label>
+        <input type="password" id="chave" required>
+      </div>
+      <button type="submit" class="botao-principal">Entrar</button>
+    </form>
+
+    <!-- Lista de pendentes, só aparece depois que a chave for aceita -->
+    <div id="area-pendentes" style="display:none">
+      <h2 class="titulo-secao">Aguardando aprovação</h2>
+      <div class="mensagem-erro" id="erro-lista"></div>
+      <div id="lista-pendentes"></div>
+    </div>
+
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const formularioChave = document.getElementById("formulario-chave");
+    const areaPendentes = document.getElementById("area-pendentes");
+    const botaoSair = document.getElementById("botao-sair");
+
+    function formatarTelefone(telefone) {
+      return telefone || "(sem telefone)";
+    }
+
+    async function carregarPendentes() {
+      const lista = document.getElementById("lista-pendentes");
+      const erroLista = document.getElementById("erro-lista");
+      erroLista.style.display = "none";
+
+      try {
+        const pendentes = await listarPendentes();
+
+        if (pendentes.length === 0) {
+          lista.innerHTML = '<p class="sem-itens">Nenhum fornecedor aguardando aprovação. 🎉</p>';
+          return;
+        }
+
+        lista.innerHTML = pendentes
+          .map(
+            (f) => `
+              <div class="cartao-pendente">
+                <h3>${f.nome}</h3>
+                <p class="linha-dado">📧 ${f.email}</p>
+                <p class="linha-dado">📱 ${formatarTelefone(f.telefone)}${f.cidade ? " · " + f.cidade : ""}</p>
+                ${f.descricao ? `<p class="linha-dado">${f.descricao}</p>` : ""}
+                <div class="acoes-pendente">
+                  <button class="botao-aprovar" data-aprovar="${f.id}">Aprovar</button>
+                  <button class="botao-reprovar" data-reprovar="${f.id}">Reprovar</button>
+                </div>
+              </div>`
+          )
+          .join("");
+      } catch (erro) {
+        if (!obterChaveAdmin()) {
+          // chave foi rejeitada: volta pra tela de login
+          mostrarTelaDeChave();
+          return;
+        }
+        erroLista.textContent = erro.message;
+        erroLista.style.display = "block";
+      }
+    }
+
+    document.getElementById("lista-pendentes").addEventListener("click", async (evento) => {
+      const idAprovar = evento.target.getAttribute("data-aprovar");
+      const idReprovar = evento.target.getAttribute("data-reprovar");
+      if (!idAprovar && !idReprovar) return;
+
+      try {
+        if (idAprovar) await aprovarFornecedor(idAprovar);
+        if (idReprovar) await reprovarFornecedor(idReprovar);
+        await carregarPendentes();
+      } catch (erro) {
+        document.getElementById("erro-lista").textContent = erro.message;
+        document.getElementById("erro-lista").style.display = "block";
+      }
+    });
+
+    function mostrarTelaDeChave() {
+      formularioChave.style.display = "block";
+      areaPendentes.style.display = "none";
+      botaoSair.style.display = "none";
+    }
+
+    function mostrarAreaPendentes() {
+      formularioChave.style.display = "none";
+      areaPendentes.style.display = "block";
+      botaoSair.style.display = "inline-block";
+      carregarPendentes();
+    }
+
+    formularioChave.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      localStorage.setItem("chave_admin", document.getElementById("chave").value);
+      mostrarAreaPendentes();
+    });
+
+    botaoSair.addEventListener("click", (evento) => {
+      evento.preventDefault();
+      sairDoAdmin();
+    });
+
+    // Se já tinha uma chave salva de uma visita anterior, tenta usar direto.
+    if (obterChaveAdmin()) {
+      mostrarAreaPendentes();
+    } else {
+      mostrarTelaDeChave();
+    }
+  </script>
+
+</body>
+</html>
