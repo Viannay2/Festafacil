@@ -3,7 +3,7 @@
  * fica assim mesmo. Quando publicar de verdade, troca pelo endereço
  * real do servidor.
  */
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://festafacil.onrender.com";
 
 async function buscarCategorias() {
   const resposta = await fetch(`${API_BASE_URL}/publico/categorias`);
