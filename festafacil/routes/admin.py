@@ -9,6 +9,7 @@ pra isso ainda, já que só você vai usar. A proteção é uma chave secreta
 enviada num cabeçalho da requisição (X-Admin-Key).
 """
 
+import os
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
