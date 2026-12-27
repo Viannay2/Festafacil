@@ -9,10 +9,13 @@ Ela passa por um "hash" (pwd_context.hash) — uma transformação que não
 dá pra desfazer. Pra conferir login, a gente não descobre a senha
 original, só confere se o hash bate (pwd_context.verify).
 """
-
+import os
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
+
+
+
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -26,10 +29,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# ATENÇÃO: isso é só pra desenvolvimento. Quando for publicar de verdade,
-# essa chave tem que vir de uma variável de ambiente, nunca ficar escrita
-# no código (se alguém vir esse arquivo, consegue criar token falso).
-SECRET_KEY = "troque-essa-chave-antes-de-publicar"
+# A chave vem de uma variável de ambiente (configurada no Render). O
+# valor fixo aqui só existe pra você conseguir rodar o projeto no seu
+# computador, sem precisar configurar nada — ele NUNCA é usado em
+# produção, porque lá a variável SECRET_KEY sempre vai estar definida.
+SECRET_KEY = os.environ.get("SECRET_KEY", "chave-so-para-testes-no-seu-computador")
+
 ALGORITHM = "HS256"
 EXPIRA_EM_MINUTOS = 60 * 24 * 7  # token vale por 7 dias
 
