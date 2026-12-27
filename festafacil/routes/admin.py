@@ -22,10 +22,8 @@ from schemas.fornecedor import FornecedorPerfilCompleto, FornecedorResposta
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
-# ATENÇÃO: igual a SECRET_KEY do auth.py, isso tem que vir de uma
-# variável de ambiente antes de publicar de verdade — nunca deixar
-# escrito no código.
-ADMIN_KEY = "troque-essa-chave-de-admin-tambem"
+# Vem de uma variável de ambiente, configurada no Render.
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "chave-so-para-testes-no-seu-computador")
 
 
 def verificar_admin(x_admin_key: str = Header(...)):
