@@ -22,7 +22,7 @@ app = FastAPI(title="FestaFácil")
 # pra liberar só o endereço real do site (ex: https://festafacil.com.br).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["https://viannay2.github.io"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
