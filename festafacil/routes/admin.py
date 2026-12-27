@@ -18,11 +18,7 @@ from database import get_db
 from models.fornecedor import Fornecedor
 from schemas.fornecedor import FornecedorPerfilCompleto, FornecedorResposta
 
-router = APIRouter(prefix="/admin", tags=["admin"])
 
-# Igual a SECRET_KEY do auth.py: vem de variável de ambiente no Render.
-# O valor fixo aqui só serve pra testar no seu computador.
-ADMIN_KEY = os.environ.get("ADMIN_KEY", "chave-so-para-testes-no-seu-computador")
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
